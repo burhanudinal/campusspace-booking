@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusSpace — Aplikasi Peminjaman Ruang Kelas & Laboratorium</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbar & clean focus styles */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(15, 23, 42, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(15, 23, 42, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(15, 23, 42, 0); }
+    }
+    .qa-pulse { animation: pulse-ring 2.4s infinite; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner border border-blue-400/40 shrink-0" aria-hidden="true">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 9h.01M15 9h.01M9 13h.01M15 13h.01" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="app-title" class="text-base sm:text-lg font-bold tracking-tight text-white">CampusSpace</h1>
+              <span id="mvp-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">MVP v1.0</span>
+            </div>
+            <p id="app-subtitle" class="text-xs text-slate-300">Aplikasi Peminjaman Ruang Kelas &amp; Laboratorium</p>
+          </div>
+        </div>
+
+        <!-- Controls: Role Switcher + Language Switcher + Reset -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Role Switcher -->
+          <div class="flex items-center bg-slate-800 p-1 rounded-lg border border-slate-700" role="group" aria-label="Role Switcher">
+            <button type="button" id="role-student-btn" onclick="setRole('student')"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21a12.083 12.083 0 01-6.16-10.422L12 14z" />
+              </svg>
+              <span id="role-student-label">Mode Mahasiswa</span>
+            </button>
+            <button type="button" id="role-admin-btn" onclick="setRole('admin')"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span id="role-admin-label">Mode Admin</span>
+            </button>
+          </div>
+
+          <!-- Bilingual Switcher (ID | EN) -->
+          <div class="flex items-center bg-slate-800 p-1 rounded-lg border border-slate-700" role="group" aria-label="Language Switcher">
+            <button type="button" id="lang-id-btn" onclick="setLanguage('id')"
+              class="px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer">
+              ID
+            </button>
+            <span class="text-slate-600 text-xs select-none">|</span>
+            <button type="button" id="lang-en-btn" onclick="setLanguage('en')"
+              class="px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer">
+              EN
+            </button>
+          </div>
+
+          <!-- Reset Demo Data -->
+          <button type="button" id="reset-demo-btn" onclick="resetDemoData()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
+            title="Reset Demo">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span id="reset-demo-label">Reset Demo</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ROLE & PRIVACY CONTEXT BAR -->
+  <div id="role-banner" class="border-b transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+      <div class="flex items-center gap-2">
+        <span id="role-banner-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+        <span id="role-banner-text"></span>
+      </div>
+      <div id="privacy-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold"></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI SUMMARY CARDS -->
+    <section aria-label="Ringkasan Status" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p id="kpi-total-rooms-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Ruangan</p>
+        <p id="kpi-total-rooms-val" class="mt-1 text-2xl font-extrabold text-slate-900">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm">
+        <p id="kpi-available-label" class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Tersedia (Slot Ini)</p>
+        <p id="kpi-available-val" class="mt-1 text-2xl font-extrabold text-emerald-700">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p id="kpi-active-bookings-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Peminjaman Aktif</p>
+        <p id="kpi-active-bookings-val" class="mt-1 text-2xl font-extrabold text-slate-900">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm">
+        <p id="kpi-pending-label" class="text-xs font-semibold uppercase tracking-wider text-amber-700">Menunggu Persetujuan</p>
+        <p id="kpi-pending-val" class="mt-1 text-2xl font-extrabold text-amber-700">0</p>
+      </div>
+    </section>
+
+    <!-- TWO-COLUMN WORKSPACE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (7 cols): CATALOG + BOOKING LIST -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. ROOM & LAB CATALOG -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="catalog-heading" class="text-base sm:text-lg font-bold text-slate-900">Katalog Ruang Kelas &amp; Laboratorium</h2>
+              <p id="catalog-subheading" class="text-xs text-slate-600 mt-0.5"></p>
+            </div>
+            <!-- Active Slot Pill -->
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">
+              <svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="slot-check-indicator">Slot Dicek</span>
+            </div>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="px-5 py-3 border-b border-slate-100 bg-white flex flex-wrap items-center gap-3">
+            <div class="relative flex-1 min-w-[200px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input type="text" id="room-search-input" oninput="renderRooms()"
+                aria-label="Cari ruangan atau fasilitas"
+                class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900"
+                placeholder="Cari ruangan atau fasilitas..." />
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button type="button" id="filter-all-btn" onclick="setRoomFilter('all')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Semua</button>
+              <button type="button" id="filter-available-btn" onclick="setRoomFilter('available')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Tersedia</button>
+              <button type="button" id="filter-booked-btn" onclick="setRoomFilter('booked')" class="px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Terpesan</button>
+            </div>
+          </div>
+
+          <!-- Room Cards Grid -->
+          <div id="rooms-grid" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- 3. ACTIVE BOOKINGS & HISTORY LOG -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="bookings-heading" class="text-base sm:text-lg font-bold text-slate-900">Daftar Peminjaman Aktif</h2>
+              <p id="bookings-subheading" class="text-xs text-slate-600 mt-0.5"></p>
+            </div>
+            <!-- View Filter Tabs -->
+            <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg">
+              <button type="button" id="tab-active-btn" onclick="setBookingTab('active')" class="px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Peminjaman Aktif</button>
+              <button type="button" id="tab-all-btn" onclick="setBookingTab('all')" class="px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Semua Log</button>
+            </div>
+          </div>
+
+          <!-- Privacy Masking Notice Bar -->
+          <div id="table-privacy-notice" class="px-5 py-2.5 border-b text-xs flex items-center gap-2 font-medium"></div>
+
+          <!-- Responsive Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <th id="th-room" class="py-3 px-4">Ruangan &amp; Jadwal</th>
+                  <th id="th-borrower" class="py-3 px-4">Peminjam &amp; Privasi</th>
+                  <th id="th-purpose" class="py-3 px-4">Keperluan</th>
+                  <th id="th-status" class="py-3 px-4">Status</th>
+                  <th id="th-action" class="py-3 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+            </table>
+          </div>
+          <div id="bookings-empty" class="hidden p-8 text-center text-sm text-slate-500"></div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN (5 cols): BOOKING FORM & CONFLICT VALIDATION -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-20">
+        <section id="booking-form-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <h2 id="form-heading" class="text-base sm:text-lg font-bold">Formulir Peminjaman Ruang</h2>
+              <p id="form-subheading" class="text-xs text-slate-300 mt-0.5">Validasi bentrok jadwal &amp; privasi otomatis</p>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+          </div>
+
+          <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="p-5 space-y-4" novalidate>
+            <!-- Alert Banner (Error / Conflict / Success) -->
+            <div id="form-alert" class="hidden rounded-xl p-3.5 border text-sm" role="alert" aria-live="assertive"></div>
+
+            <!-- Borrower Name -->
+            <div>
+              <label for="input-name" id="label-name" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Nama Peminjam *</label>
+              <input type="text" id="input-name" required
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900"
+                placeholder="Contoh: Varzo" />
+            </div>
+
+            <!-- Student ID & Email -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-nim" id="label-nim" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">NIM / ID Mahasiswa *</label>
+                <input type="text" id="input-nim" required
+                  class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900"
+                  placeholder="123456789" />
+              </div>
+              <div>
+                <label for="input-email" id="label-email" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Email Kampus *</label>
+                <input type="email" id="input-email" required
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900"
+                  placeholder="varzo@webmail.uad.ac.id" />
+              </div>
+            </div>
+
+            <!-- Room Selection -->
+            <div>
+              <label for="input-room" id="label-room" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Pilihan Ruangan / Lab *</label>
+              <select id="input-room" onchange="onSlotInputChanged()" required
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900 font-medium">
+                <option value="lab-kom-1">Lab Komputer 1</option>
+              </select>
+            </div>
+
+            <!-- Date & Time Range -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="input-date" id="label-date" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Tanggal *</label>
+                <input type="date" id="input-date" onchange="onSlotInputChanged()" required
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900" />
+              </div>
+              <div>
+                <label for="input-start" id="label-start" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Jam Mulai *</label>
+                <input type="time" id="input-start" onchange="onSlotInputChanged()" required
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900" />
+              </div>
+              <div>
+                <label for="input-end" id="label-end" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Jam Selesai *</label>
+                <input type="time" id="input-end" onchange="onSlotInputChanged()" required
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900" />
+              </div>
+            </div>
+
+            <!-- Live Slot Preview Indicator -->
+            <div id="live-slot-preview" class="rounded-lg px-3 py-2 text-xs font-semibold flex items-center gap-2 border"></div>
+
+            <!-- Purpose -->
+            <div>
+              <label for="input-purpose" id="label-purpose" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">Keperluan Peminjaman *</label>
+              <textarea id="input-purpose" rows="2" required
+                class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900 resize-none"
+                placeholder="Contoh: Praktikum Pemrograman Web / Rapat Proyek Akhir"></textarea>
+            </div>
+
+            <!-- Built-in Privacy Consent Notice -->
+            <div class="rounded-xl bg-slate-50 border border-slate-300 p-3.5 space-y-2.5">
+              <div class="flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-blue-700 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <div>
+                  <p id="privacy-notice-title" class="text-xs font-bold text-slate-900">Pemberitahuan Privasi &amp; Perlindungan Data</p>
+                  <p id="privacy-notice-desc" class="text-[11px] leading-relaxed text-slate-600 mt-0.5"></p>
+                </div>
+              </div>
+              <label for="input-consent" class="flex items-start gap-2.5 cursor-pointer pt-1 border-t border-slate-200 select-none">
+                <input type="checkbox" id="input-consent" onchange="updateSubmitButtonState()"
+                  class="mt-0.5 w-4 h-4 rounded border-slate-400 text-blue-700 focus:ring-blue-600 cursor-pointer shrink-0" />
+                <span id="consent-checkbox-label" class="text-xs font-semibold text-slate-800 leading-snug">Saya menyetujui pemrosesan data pribadi saya sesuai Kebijakan Privasi Kampus.</span>
+              </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submit-booking-btn" disabled
+              class="w-full py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="submit-booking-text">Ajukan Peminjaman</span>
+            </button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footer-left">CampusSpace MVP • Prototipe Studi Kasus Proyek Kuliah</span>
+      <span id="footer-right">Perlindungan Privasi Bawaan &amp; Validasi Anti-Bentrok Aktif</span>
+    </div>
+  </footer>
+
+  <!-- FLOATING QA TEST CASE BUTTON -->
+  <button type="button" id="qa-floating-btn" onclick="openQAModal()"
+    class="qa-pulse fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-slate-900 hover:bg-blue-900 text-white text-xs sm:text-sm font-bold shadow-xl border border-slate-700 transition-transform hover:scale-105 cursor-pointer">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+    </svg>
+    <span id="qa-floating-label">QA Test Case</span>
+    <span id="qa-floating-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-800 text-slate-200 border border-slate-600">0/3</span>
+  </button>
+
+  <!-- QA TEST CASE MODAL -->
+  <div id="qa-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="qa-modal-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <h3 id="qa-modal-title" class="text-base sm:text-lg font-bold">Panel Pengujian QA Test Case</h3>
+            <p id="qa-modal-subtitle" class="text-xs text-slate-300">Verifikasi otomatis logika bisnis, anti-bentrok, dan privasi data</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeQAModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Toolbar -->
+      <div class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div id="qa-summary-text" class="text-xs font-semibold text-slate-700"></div>
+        <button type="button" id="qa-run-all-btn" onclick="runAllQATests()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="qa-run-all-label">Jalankan Semua Skenario</span>
+        </button>
+      </div>
+
+      <!-- Test Cases Container -->
+      <div id="qa-cases-list" class="p-6 space-y-4 max-h-[65vh] overflow-y-auto"></div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <p id="qa-modal-tip" class="text-[11px] text-slate-500"></p>
+        <button type="button" id="qa-close-btn" onclick="closeQAModal()"
+          class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UTILITY & INITIAL DATE HELPERS
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysISO(baseISO, days) {
+      const [y, m, d] = baseISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return -1;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 2. DATA MASKING HELPERS (BUILT-IN PRIVACY PROTECTION)
+    // =========================================================================
+    function maskStudentId(nim) {
+      const clean = String(nim || '').trim();
+      if (!clean) return '******';
+      if (clean.length > 6) {
+        return clean.slice(0, 6) + '*'.repeat(clean.length - 6);
+      }
+      const keep = Math.max(1, Math.ceil(clean.length / 2));
+      return clean.slice(0, keep) + '*'.repeat(Math.max(2, clean.length - keep));
+    }
+
+    function maskEmail(email) {
+      const clean = String(email || '').trim();
+      const atIdx = clean.indexOf('@');
+      if (atIdx === -1) return '***';
+      const local = clean.slice(0, atIdx);
+      const domain = clean.slice(atIdx + 1);
+      const visible = local.length <= 3 ? local.slice(0, 1) : local.slice(0, 3);
+      return `${visible}***@${domain}`;
+    }
+
+    // =========================================================================
+    // 3. BILINGUAL DICTIONARY (ID / EN)
+    // =========================================================================
+    const i18n = {
+      id: {
+        pageTitle: 'CampusSpace — Aplikasi Peminjaman Ruang Kelas & Laboratorium',
+        appSubtitle: 'Aplikasi Peminjaman Ruang Kelas & Laboratorium',
+        roleStudent: 'Mode Mahasiswa',
+        roleAdmin: 'Mode Admin / Koordinator Lab',
+        resetDemo: 'Reset Demo',
+        roleBannerStudent: 'Anda berada di Mode Mahasiswa: Anda dapat melihat ketersediaan ruang, mengajukan peminjaman, dan membatalkan jadwal aktif.',
+        roleBannerAdmin: 'Anda berada di Mode Admin / Koordinator Lab: Akses penuh untuk menyetujui/menolak pengajuan serta melihat identitas peminjam tanpa penyamaran.',
+        privacyPillMasked: 'Privasi Aktif: NIM & Email Disamarkan',
+        privacyPillAdmin: 'Akses Admin: Data Peminjam Penuh',
+        kpiTotalRooms: 'Total Ruangan',
+        kpiAvailable: 'Tersedia (Slot Ini)',
+        kpiActiveBookings: 'Peminjaman Aktif',
+        kpiPending: 'Menunggu Persetujuan',
+        catalogHeading: 'Katalog Ruang Kelas & Laboratorium',
+        catalogSubheading: 'Status ketersediaan diperbarui real-time berdasarkan tanggal & rentang jam pada formulir.',
+        slotIndicatorPrefix: 'Slot Dicek:',
+        searchPlaceholder: 'Cari ruangan atau fasilitas...',
+        filterAll: 'Semua',
+        filterAvailable: 'Tersedia',
+        filterBooked: 'Terpesan',
+        capacityUnit: 'Kursi',
+        statusAvailable: 'Tersedia',
+        statusBooked: 'Terpesan',
+        bookedSlotsLabel: 'Jadwal terisi pada tanggal ini:',
+        noBookedSlots: 'Belum ada jadwal terisi pada tanggal ini.',
+        selectRoomBtn: 'Pilih Ruang Ini',
+        selectedRoomBtn: 'Terpilih di Form',
+        noRoomsMatch: 'Tidak ada ruangan yang sesuai dengan filter pencarian.',
+        bookingsHeading: 'Daftar Peminjaman & Riwayat Jadwal',
+        bookingsSubheading: 'Kelola pengajuan aktif, pembatalan, dan verifikasi koordinator lab.',
+        tabActive: 'Peminjaman Aktif',
+        tabAll: 'Semua Log',
+        tablePrivacyStudent: 'Perlindungan Privasi Bawaan Aktif: NIM dan Email peminjam disamarkan otomatis pada tampilan publik (Mode Mahasiswa).',
+        tablePrivacyAdmin: 'Mode Admin Aktif: Identitas lengkap peminjam (NIM & Email asli) ditampilkan untuk kebutuhan audit dan persetujuan koordinator.',
+        thRoom: 'Ruangan & Jadwal',
+        thBorrower: 'Peminjam & Privasi',
+        thPurpose: 'Keperluan',
+        thStatus: 'Status',
+        thAction: 'Aksi',
+        statusApproved: 'Disetujui',
+        statusPending: 'Menunggu',
+        statusRejected: 'Ditolak',
+        statusCancelled: 'Dibatalkan',
+        btnCancel: 'Batalkan',
+        btnApprove: 'Setujui',
+        btnReject: 'Tolak',
+        noBookings: 'Belum ada data peminjaman pada tampilan ini.',
+        formHeading: 'Formulir Peminjaman Ruang',
+        formSubheading: 'Validasi bentrok jadwal & persetujuan privasi otomatis',
+        labelName: 'Nama Peminjam *',
+        placeholderName: 'Contoh: Varzo',
+        labelNim: 'NIM / ID Mahasiswa *',
+        placeholderNim: '123456789',
+        labelEmail: 'Email Kampus *',
+        placeholderEmail: 'varzo@webmail.uad.ac.id',
+        labelRoom: 'Pilihan Ruangan / Lab *',
+        labelDate: 'Tanggal Peminjaman *',
+        labelStart: 'Jam Mulai *',
+        labelEnd: 'Jam Selesai *',
+        labelPurpose: 'Keperluan Peminjaman *',
+        placeholderPurpose: 'Contoh: Praktikum Jaringan Komputer / Rapat Proyek',
+        livePreviewAvailable: 'Slot tersedia untuk diajukan pada rentang waktu ini.',
+        livePreviewConflict: 'Bentrok terdeteksi dengan jadwal:',
+        livePreviewInvalidTime: 'Jam selesai harus lebih besar dari jam mulai.',
+        privacyNoticeTitle: 'Pemberitahuan Privasi & Perlindungan Data',
+        privacyNoticeDesc: 'Data Nama, NIM, dan Email hanya digunakan untuk verifikasi peminjaman ruang kampus. Pada daftar publik, NIM dan Email Anda disamarkan secara otomatis sesuai kebijakan privasi kampus.',
+        consentLabel: 'Saya menyetujui pemrosesan data pribadi saya sesuai Kebijakan Privasi Kampus.',
+        submitBtn: 'Ajukan Peminjaman',
+        footerLeft: 'CampusSpace MVP • Prototipe Studi Kasus Proyek Kuliah',
+        footerRight: 'Perlindungan Privasi Bawaan & Validasi Anti-Bentrok Aktif',
+        // Alerts
+        alertMissingFieldsTitle: 'Data Formulir Belum Lengkap',
+        alertMissingFieldsMsg: 'Harap lengkapi seluruh kolom wajib (Nama, NIM, Email, Ruangan, Tanggal, Jam, dan Keperluan).',
+        alertInvalidEmailTitle: 'Format Email Tidak Valid',
+        alertInvalidEmailMsg: 'Masukkan alamat email kampus yang valid (contoh: nama@webmail.uad.ac.id).',
+        alertInvalidTimeTitle: 'Rentang Jam Tidak Valid',
+        alertInvalidTimeMsg: 'Jam selesai harus lebih akhir daripada jam mulai.',
+        alertConsentTitle: 'Persetujuan Privasi Diperlukan',
+        alertConsentMsg: 'Anda wajib mencentang kotak persetujuan kebijakan privasi sebelum mengajukan peminjaman.',
+        alertConflictTitle: 'Pengajuan Ditolak: Bentrok Jadwal Terdeteksi!',
+        alertConflictMsg: (roomName, date, start, end, conflict) =>
+          `${roomName} sudah terpesan pada ${date} pukul ${conflict.startTime}–${conflict.endTime} (${getPurposeText(conflict)}). Rentang yang Anda ajukan (${start}–${end}) bertabrakan, sehingga sistem memblokir double-booking.`,
+        alertSuccessTitle: 'Pengajuan Peminjaman Berhasil!',
+        alertSuccessMsgStudent: (roomName, date, start, end) =>
+          `Permohonan untuk ${roomName} pada ${date} (${start}–${end}) telah dicatat dengan status Menunggu Persetujuan dan slot ruangan telah dikunci.`,
+        alertSuccessMsgAdmin: (roomName, date, start, end) =>
+          `Peminjaman untuk ${roomName} pada ${date} (${start}–${end}) berhasil ditambahkan dan langsung berstatus Disetujui.`,
+        alertCancelledTitle: 'Peminjaman Dibatalkan',
+        alertCancelledMsg: (roomName, date, start, end) =>
+          `Jadwal ${roomName} (${date}, ${start}–${end}) telah dibatalkan. Status ketersediaan ruangan otomatis kembali tersedia.`,
+        alertApprovedTitle: 'Peminjaman Disetujui',
+        alertApprovedMsg: (roomName) => `Pengajuan untuk ${roomName} telah disetujui oleh Admin/Koordinator Lab.`,
+        alertRejectedTitle: 'Peminjaman Ditolak',
+        alertRejectedMsg: (roomName) => `Pengajuan untuk ${roomName} ditolak. Slot waktu kini tersedia kembali.`,
+        alertResetTitle: 'Data Demo Direset',
+        alertResetMsg: 'Seluruh ruangan dan jadwal contoh telah dikembalikan ke kondisi awal.',
+        // QA Modal
+        qaButtonLabel: 'QA Test Case',
+        qaModalTitle: 'Panel Pengujian QA Test Case',
+        qaModalSubtitle: 'Jalankan skenario pengujian otomatis satu klik untuk memverifikasi keandalan sistem',
+        qaRunAll: 'Jalankan Semua Skenario',
+        qaSummary: (passed, total) => `Ringkasan Pengujian: ${passed} dari ${total} skenario berstatus PASS`,
+        qaTip: 'Tips Demo: Setelah menjalankan Simulasi Bentrok Jadwal, tutup modal ini untuk menunjukkan pesan penolakan merah pada formulir.',
+        qaClose: 'Tutup',
+        qaRunBtn: 'Jalankan Tes',
+        qaStatusIdle: 'SIAP DIUJI',
+        qaStatusPass: 'PASS',
+        qaStatusFail: 'FAIL',
+        tc1Title: 'TC-01: Simulasi Bentrok Jadwal (Anti Double-Booking)',
+        tc1Desc: 'Mengisi form otomatis dengan ruangan, tanggal, dan jam yang bertabrakan dengan jadwal aktif untuk membuktikan sistem menolak double-booking.',
+        tc1RunBtn: 'Jalankan Simulasi Bentrok Jadwal',
+        tc2Title: 'TC-02: Uji Penyamaran Data Privasi & Gerbang Persetujuan',
+        tc2Desc: 'Memverifikasi tombol submit terkunci tanpa centang privasi serta memastikan NIM (123456789 → 123456***) & Email (varzo@... → var***@...) disamarkan di Mode Mahasiswa.',
+        tc2RunBtn: 'Jalankan Uji Privasi',
+        tc3Title: 'TC-03: Peminjaman Valid & Pengembalian Status Saat Batal',
+        tc3Desc: 'Mengajukan jadwal pada slot kosong, memverifikasi ruangan terkunci, lalu membatalkan pengajuan tersebut untuk membuktikan status ruangan kembali Tersedia.',
+        tc3RunBtn: 'Jalankan Uji Booking & Batal',
+        tc1PassLog: (room, slot, capturedMsg) => [
+          `1. Mengisi formulir otomatis untuk ${room} pada slot terisi (${slot}).`,
+          `2. Menyetujui kotak privasi dan memicu submit peminjaman.`,
+          `3. Hasil: Pengajuan DITOLAK sistem (jumlah booking tidak bertambah).`,
+          `4. Pesan Peringatan: "${capturedMsg}"`
+        ],
+        tc2PassLog: (maskedNim, maskedEmail) => [
+          `1. Tombol Ajukan Peminjaman terverifikasi NONAKTIF saat kotak privasi belum dicentang.`,
+          `2. Masking NIM '123456789' → '${maskedNim}' sesuai standar privasi.`,
+          `3. Masking Email 'varzo@webmail.uad.ac.id' → '${maskedEmail}' terverifikasi.`,
+          `4. Tampilan tabel publik Mode Mahasiswa menampilkan data tersamar.`
+        ],
+        tc3PassLog: (room, slot) => [
+          `1. Mengajukan peminjaman valid di ${room} (${slot}) → BERHASIL masuk daftar aktif.`,
+          `2. Status slot ${room} terverifikasi berubah menjadi Terpesan.`,
+          `3. Membatalkan peminjaman uji → status ruangan otomatis kembali Tersedia.`
+        ]
+      },
+      en: {
+        pageTitle: 'CampusSpace — Campus Room & Lab Booking App',
+        appSubtitle: 'Campus Room & Laboratory Booking Application',
+        roleStudent: 'Student Mode',
+        roleAdmin: 'Admin / Lab Coordinator',
+        resetDemo: 'Reset Demo',
+        roleBannerStudent: 'You are in Student Mode: You can browse room availability, submit booking requests, and cancel active bookings.',
+        roleBannerAdmin: 'You are in Admin / Lab Coordinator Mode: Full access to approve/reject requests and view unmasked borrower details.',
+        privacyPillMasked: 'Privacy On: Student ID & Email Masked',
+        privacyPillAdmin: 'Admin Access: Full Borrower Data',
+        kpiTotalRooms: 'Total Rooms',
+        kpiAvailable: 'Available (This Slot)',
+        kpiActiveBookings: 'Active Bookings',
+        kpiPending: 'Pending Approval',
+        catalogHeading: 'Classroom & Laboratory Catalog',
+        catalogSubheading: 'Availability status updates in real time based on the date & time range in the form.',
+        slotIndicatorPrefix: 'Checked Slot:',
+        searchPlaceholder: 'Search room or facility...',
+        filterAll: 'All',
+        filterAvailable: 'Available',
+        filterBooked: 'Booked',
+        capacityUnit: 'Seats',
+        statusAvailable: 'Available',
+        statusBooked: 'Booked',
+        bookedSlotsLabel: 'Occupied slots on this date:',
+        noBookedSlots: 'No occupied slots on this date yet.',
+        selectRoomBtn: 'Select Room',
+        selectedRoomBtn: 'Selected in Form',
+        noRoomsMatch: 'No rooms match your search or filter criteria.',
+        bookingsHeading: 'Active Bookings & Schedule Log',
+        bookingsSubheading: 'Manage active reservations, cancellations, and lab coordinator approvals.',
+        tabActive: 'Active Bookings',
+        tabAll: 'Full Log',
+        tablePrivacyStudent: 'Built-in Privacy Protection Active: Borrower Student ID and Email are automatically masked in public view (Student Mode).',
+        tablePrivacyAdmin: 'Admin Mode Active: Full unmasked borrower details (Student ID & Email) are visible for audit and approval.',
+        thRoom: 'Room & Schedule',
+        thBorrower: 'Borrower & Privacy',
+        thPurpose: 'Purpose',
+        thStatus: 'Status',
+        thAction: 'Action',
+        statusApproved: 'Approved',
+        statusPending: 'Pending',
+        statusRejected: 'Rejected',
+        statusCancelled: 'Cancelled',
+        btnCancel: 'Cancel',
+        btnApprove: 'Approve',
+        btnReject: 'Reject',
+        noBookings: 'No booking records found for this view.',
+        formHeading: 'Room Booking Request Form',
+        formSubheading: 'Automated schedule conflict check & privacy consent',
+        labelName: 'Borrower Name *',
+        placeholderName: 'e.g. Varzo',
+        labelNim: 'Student ID / NIM *',
+        placeholderNim: '123456789',
+        labelEmail: 'Campus Email *',
+        placeholderEmail: 'varzo@webmail.uad.ac.id',
+        labelRoom: 'Room / Lab Selection *',
+        labelDate: 'Booking Date *',
+        labelStart: 'Start Time *',
+        labelEnd: 'End Time *',
+        labelPurpose: 'Booking Purpose *',
+        placeholderPurpose: 'e.g. Web Programming Practicum / Capstone Meeting',
+        livePreviewAvailable: 'Slot is available for booking in this time range.',
+        livePreviewConflict: 'Conflict detected with existing schedule:',
+        livePreviewInvalidTime: 'End time must be later than start time.',
+        privacyNoticeTitle: 'Data Privacy & Protection Notice',
+        privacyNoticeDesc: 'Your Name, Student ID, and Email are used strictly for campus room verification. In public schedules, your Student ID and Email are automatically masked per campus privacy policy.',
+        consentLabel: 'I consent to the processing of my personal data in accordance with the Campus Privacy Policy.',
+        submitBtn: 'Submit Booking',
+        footerLeft: 'CampusSpace MVP • Academic Project Case Study Prototype',
+        footerRight: 'Built-in Privacy Protection & Anti-Conflict Validation Enabled',
+        // Alerts
+        alertMissingFieldsTitle: 'Incomplete Form Fields',
+        alertMissingFieldsMsg: 'Please complete all required fields (Name, Student ID, Email, Room, Date, Time, and Purpose).',
+        alertInvalidEmailTitle: 'Invalid Email Format',
+        alertInvalidEmailMsg: 'Please enter a valid campus email address (e.g. name@webmail.uad.ac.id).',
+        alertInvalidTimeTitle: 'Invalid Time Range',
+        alertInvalidTimeMsg: 'End time must be later than start time.',
+        alertConsentTitle: 'Privacy Consent Required',
+        alertConsentMsg: 'You must check the privacy policy consent box before submitting a booking request.',
+        alertConflictTitle: 'Submission Rejected: Schedule Conflict Detected!',
+        alertConflictMsg: (roomName, date, start, end, conflict) =>
+          `${roomName} is already booked on ${date} from ${conflict.startTime}–${conflict.endTime} (${getPurposeText(conflict)}). Your requested slot (${start}–${end}) overlaps, so double-booking was blocked.`,
+        alertSuccessTitle: 'Booking Request Submitted!',
+        alertSuccessMsgStudent: (roomName, date, start, end) =>
+          `Request for ${roomName} on ${date} (${start}–${end}) has been recorded as Pending Approval and the slot is now reserved.`,
+        alertSuccessMsgAdmin: (roomName, date, start, end) =>
+          `Booking for ${roomName} on ${date} (${start}–${end}) has been added and immediately marked as Approved.`,
+        alertCancelledTitle: 'Booking Cancelled',
+        alertCancelledMsg: (roomName, date, start, end) =>
+          `Schedule for ${roomName} (${date}, ${start}–${end}) has been cancelled. Room availability has automatically returned to Available.`,
+        alertApprovedTitle: 'Booking Approved',
+        alertApprovedMsg: (roomName) => `Request for ${roomName} has been approved by the Admin/Lab Coordinator.`,
+        alertRejectedTitle: 'Booking Rejected',
+        alertRejectedMsg: (roomName) => `Request for ${roomName} was rejected. The time slot is now available again.`,
+        alertResetTitle: 'Demo Data Reset',
+        alertResetMsg: 'All rooms and sample bookings have been restored to their initial state.',
+        // QA Modal
+        qaButtonLabel: 'QA Test Case',
+        qaModalTitle: 'Interactive QA Test Case Panel',
+        qaModalSubtitle: 'Run one-click automated test scenarios to verify business rules, conflict blocking, and data privacy',
+        qaRunAll: 'Run All Scenarios',
+        qaSummary: (passed, total) => `Test Summary: ${passed} of ${total} scenarios PASS`,
+        qaTip: 'Demo Tip: After running the Schedule Conflict Test, close this modal to show the red rejection banner on the live form.',
+        qaClose: 'Close',
+        qaRunBtn: 'Run Test',
+        qaStatusIdle: 'READY',
+        qaStatusPass: 'PASS',
+        qaStatusFail: 'FAIL',
+        tc1Title: 'TC-01: Schedule Conflict Simulation (Anti Double-Booking)',
+        tc1Desc: 'Auto-fills the booking form with a room, date, and overlapping time slot of an existing active booking to prove double-booking is blocked.',
+        tc1RunBtn: 'Run Conflict Test',
+        tc2Title: 'TC-02: Privacy Data Masking & Consent Gate Check',
+        tc2Desc: 'Verifies the submit button stays locked without privacy consent and confirms Student ID (123456789 → 123456***) & Email (varzo@... → var***@...) are masked in Student Mode.',
+        tc2RunBtn: 'Run Privacy Test',
+        tc3Title: 'TC-03: Valid Booking & Auto-Release on Cancellation',
+        tc3Desc: 'Submits a valid booking in a free slot, verifies the room turns Booked, then cancels it to prove availability automatically returns to Available.',
+        tc3RunBtn: 'Run Booking & Cancel Test',
+        tc1PassLog: (room, slot, capturedMsg) => [
+          `1. Auto-filled form for ${room} on occupied slot (${slot}).`,
+          `2. Checked privacy consent box and triggered form submission.`,
+          `3. Result: Submission REJECTED by system (booking count unchanged).`,
+          `4. Alert Output: "${capturedMsg}"`
+        ],
+        tc2PassLog: (maskedNim, maskedEmail) => [
+          `1. Submit button verified DISABLED while privacy consent checkbox is unchecked.`,
+          `2. Student ID masking '123456789' → '${maskedNim}' verified.`,
+          `3. Email masking 'varzo@webmail.uad.ac.id' → '${maskedEmail}' verified.`,
+          `4. Public booking table in Student Mode renders masked values.`
+        ],
+        tc3PassLog: (room, slot) => [
+          `1. Submitted valid booking for ${room} (${slot}) → ADDED to active list.`,
+          `2. Room slot status for ${room} verified as Booked.`,
+          `3. Cancelled test booking → room status automatically reverted to Available.`
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 4. APPLICATION STATE & REALISTIC DUMMY DATA
+    // =========================================================================
+    const TODAY = getTodayISO();
+    const TOMORROW = addDaysISO(TODAY, 1);
+
+    const ROOMS_DATA = [
+      {
+        id: 'lab-kom-1',
+        name: { id: 'Lab Komputer 1', en: 'Computer Lab 1' },
+        building: { id: 'Gedung Lab Terpadu Lt. 2', en: 'Integrated Lab Bldg, 2F' },
+        capacity: 40,
+        type: 'lab',
+        facilities: {
+          id: ['40 PC Core i7', 'Proyektor 4K', 'AC Sentral', 'Wi-Fi 6 & LAN'],
+          en: ['40 Core i7 PCs', '4K Projector', 'Central AC', 'Wi-Fi 6 & LAN']
+        }
+      },
+      {
+        id: 'rk-301',
+        name: { id: 'Ruang Kelas 301', en: 'Classroom 301' },
+        building: { id: 'Gedung Utama Lt. 3', en: 'Main Building, 3F' },
+        capacity: 50,
+        type: 'classroom',
+        facilities: {
+          id: ['Smart TV 75"', 'Papan Tulis Kaca', 'AC Ganda', 'Audio Ruang'],
+          en: ['75" Smart TV', 'Glass Whiteboard', 'Dual AC', 'Room Audio']
+        }
+      },
+      {
+        id: 'lab-jaringan',
+        name: { id: 'Lab Jaringan & Keamanan', en: 'Network & Security Lab' },
+        building: { id: 'Gedung Lab Terpadu Lt. 3', en: 'Integrated Lab Bldg, 3F' },
+        capacity: 30,
+        type: 'lab',
+        facilities: {
+          id: ['Rak Cisco Router', '30 Workstation', 'Server Lokal', 'Gigabit Switch'],
+          en: ['Cisco Router Rack', '30 Workstations', 'Local Server', 'Gigabit Switch']
+        }
+      },
+      {
+        id: 'aula-mini',
+        name: { id: 'Aula Mini Kampus', en: 'Mini Campus Auditorium' },
+        building: { id: 'Gedung Rektorat Lt. 1', en: 'Rectorate Bldg, 1F' },
+        capacity: 120,
+        type: 'hall',
+        facilities: {
+          id: ['Panggung & Podium', 'LED Videotron', 'Sound System Pro', '4 Mikrofon Nirkabel'],
+          en: ['Stage & Podium', 'LED Videotron', 'Pro Sound System', '4 Wireless Mics']
+        }
+      }
+    ];
+
+    function getPurposeText(booking) {
+      if (!booking || !booking.purpose) return '';
+      return typeof booking.purpose === 'object'
+        ? (booking.purpose[state.lang] || booking.purpose.id || '')
+        : booking.purpose;
+    }
+
+    function createInitialBookings() {
+      return [
+        {
+          id: 'BK-101',
+          roomId: 'lab-kom-1',
+          borrowerName: 'Varzo',
+          nim: '123456789',
+          email: 'varzo@webmail.uad.ac.id',
+          date: TODAY,
+          startTime: '09:00',
+          endTime: '11:00',
+          purpose: {
+            id: 'Praktikum Pemrograman Web Lanjut',
+            en: 'Advanced Web Programming Practicum'
+          },
+          status: 'approved' // approved | pending | rejected | cancelled
+        },
+        {
+          id: 'BK-102',
+          roomId: 'lab-jaringan',
+          borrowerName: 'Nadia Putri Pratiwi',
+          nim: '2200018142',
+          email: 'nadia.putri@webmail.uad.ac.id',
+          date: TODAY,
+          startTime: '09:30',
+          endTime: '11:30',
+          purpose: {
+            id: 'Simulasi Routing OSPF & VLAN',
+            en: 'OSPF & VLAN Routing Simulation'
+          },
+          status: 'pending'
+        },
+        {
+          id: 'BK-103',
+          roomId: 'rk-301',
+          borrowerName: 'Rizky Pratama Wijaya',
+          nim: '2100018055',
+          email: 'rizky.pratama@webmail.uad.ac.id',
+          date: TODAY,
+          startTime: '13:00',
+          endTime: '15:00',
+          purpose: {
+            id: 'Presentasi Proposal Proyek Tugas Akhir',
+            en: 'Capstone Project Proposal Presentation'
+          },
+          status: 'approved'
+        },
+        {
+          id: 'BK-104',
+          roomId: 'aula-mini',
+          borrowerName: 'Siti Rahmawati',
+          nim: '2300018210',
+          email: 'siti.rahma@webmail.uad.ac.id',
+          date: TOMORROW,
+          startTime: '08:00',
+          endTime: '12:00',
+          purpose: {
+            id: 'Seminar Nasional Keamanan Siber Mahasiswa',
+            en: 'National Student Cybersecurity Seminar'
+          },
+          status: 'approved'
+        }
+      ];
+    }
+
+    const state = {
+      lang: 'id',
+      role: 'student', // 'student' | 'admin'
+      roomFilter: 'all', // 'all' | 'available' | 'booked'
+      bookingTab: 'active', // 'active' | 'all'
+      bookings: createInitialBookings(),
+      nextBookingNum: 105,
+      alert: null, // structured alert object for bilingual re-rendering
+      qaResults: {
+        tc1: { status: 'idle', logs: [] },
+        tc2: { status: 'idle', logs: [] },
+        tc3: { status: 'idle', logs: [] }
+      }
+    };
+
+    // =========================================================================
+    // 5. CORE BUSINESS LOGIC: CONFLICT CHECK & AVAILABILITY
+    // =========================================================================
+    function isSlotBlockingStatus(status) {
+      return status === 'approved' || status === 'pending';
+    }
+
+    function findConflict(roomId, date, startTime, endTime) {
+      const reqStart = timeToMinutes(startTime);
+      const reqEnd = timeToMinutes(endTime);
+      if (reqStart < 0 || reqEnd < 0 || reqStart >= reqEnd) return null;
+
+      return state.bookings.find((b) => {
+        if (b.roomId !== roomId || b.date !== date) return false;
+        if (!isSlotBlockingStatus(b.status)) return false;
+        const bStart = timeToMinutes(b.startTime);
+        const bEnd = timeToMinutes(b.endTime);
+        return reqStart < bEnd && reqEnd > bStart;
+      }) || null;
+    }
+
+    function getCheckedSlot() {
+      const dateEl = document.getElementById('input-date');
+      const startEl = document.getElementById('input-start');
+      const endEl = document.getElementById('input-end');
+      return {
+        date: dateEl?.value || TODAY,
+        startTime: startEl?.value || '09:00',
+        endTime: endEl?.value || '11:00'
+      };
+    }
+
+    function getRoomById(roomId) {
+      return ROOMS_DATA.find((r) => r.id === roomId);
+    }
+
+    function getRoomName(roomId) {
+      const room = getRoomById(roomId);
+      return room ? room.name[state.lang] : roomId;
+    }
+
+    // =========================================================================
+    // 6. LANGUAGE, ROLE & FILTER CONTROLS
+    // =========================================================================
+    function setLanguage(lang) {
+      state.lang = lang;
+      document.documentElement.lang = lang;
+      renderAll();
+    }
+
+    function setRole(role) {
+      state.role = role;
+      renderAll();
+    }
+
+    function setRoomFilter(filter) {
+      state.roomFilter = filter;
+      renderRooms();
+      updateFilterButtons();
+    }
+
+    function setBookingTab(tab) {
+      state.bookingTab = tab;
+      renderBookings();
+      updateBookingTabButtons();
+    }
+
+    function resetDemoData() {
+      state.bookings = createInitialBookings();
+      state.nextBookingNum = 105;
+      state.qaResults = {
+        tc1: { status: 'idle', logs: [] },
+        tc2: { status: 'idle', logs: [] },
+        tc3: { status: 'idle', logs: [] }
+      };
+      document.getElementById('input-name').value = '';
+      document.getElementById('input-nim').value = '';
+      document.getElementById('input-email').value = '';
+      document.getElementById('input-purpose').value = '';
+      document.getElementById('input-room').value = 'lab-kom-1';
+      document.getElementById('input-date').value = TODAY;
+      document.getElementById('input-start').value = '09:00';
+      document.getElementById('input-end').value = '11:00';
+      document.getElementById('input-consent').checked = false;
+      state.alert = { type: 'info', key: 'reset' };
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. FORM ACTIONS, SUBMISSION & BOOKING STATUS MUTATIONS
+    // =========================================================================
+    function selectRoomForBooking(roomId) {
+      const roomSelect = document.getElementById('input-room');
+      roomSelect.value = roomId;
+      onSlotInputChanged();
+      const formCard = document.getElementById('booking-form-card');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('input-name').focus({ preventScroll: true });
+    }
+
+    function onSlotInputChanged() {
+      renderRooms();
+      renderKPIs();
+      renderSlotIndicator();
+      renderLiveSlotPreview();
+      updateRoomSelectOptions();
+    }
+
+    function updateSubmitButtonState() {
+      const consentChecked = document.getElementById('input-consent').checked;
+      const btn = document.getElementById('submit-booking-btn');
+      btn.disabled = !consentChecked;
+      if (consentChecked) {
+        btn.className = 'w-full py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-sm bg-slate-900 hover:bg-blue-900 text-white cursor-pointer';
+      } else {
+        btn.className = 'w-full py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed';
+      }
+    }
+
+    function handleBookingSubmit(event) {
+      if (event) event.preventDefault();
+
+      const name = document.getElementById('input-name').value.trim();
+      const nim = document.getElementById('input-nim').value.trim();
+      const email = document.getElementById('input-email').value.trim();
+      const roomId = document.getElementById('input-room').value;
+      const date = document.getElementById('input-date').value;
+      const startTime = document.getElementById('input-start').value;
+      const endTime = document.getElementById('input-end').value;
+      const purpose = document.getElementById('input-purpose').value.trim();
+      const consent = document.getElementById('input-consent').checked;
+
+      if (!consent) {
+        state.alert = { type: 'error', key: 'consent' };
+        renderAlert();
+        return { ok: false, reason: 'consent' };
+      }
+
+      if (!name || !nim || !email || !roomId || !date || !startTime || !endTime || !purpose) {
+        state.alert = { type: 'error', key: 'missing' };
+        renderAlert();
+        return { ok: false, reason: 'missing' };
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        state.alert = { type: 'error', key: 'invalidEmail' };
+        renderAlert();
+        return { ok: false, reason: 'invalidEmail' };
+      }
+
+      if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+        state.alert = { type: 'error', key: 'invalidTime' };
+        renderAlert();
+        return { ok: false, reason: 'invalidTime' };
+      }
+
+      // Conflict check
+      const conflict = findConflict(roomId, date, startTime, endTime);
+      if (conflict) {
+        state.alert = {
+          type: 'conflict',
+          roomId,
+          date,
+          startTime,
+          endTime,
+          conflict: { ...conflict }
+        };
+        renderAlert();
+        return { ok: false, reason: 'conflict', conflict };
+      }
+
+      // Create booking
+      const newId = `BK-${state.nextBookingNum++}`;
+      const newStatus = state.role === 'admin' ? 'approved' : 'pending';
+      const newBooking = {
+        id: newId,
+        roomId,
+        borrowerName: name,
+        nim,
+        email,
+        date,
+        startTime,
+        endTime,
+        purpose,
+        status: newStatus
+      };
+
+      state.bookings.unshift(newBooking);
+      state.alert = {
+        type: 'success',
+        key: state.role === 'admin' ? 'successAdmin' : 'successStudent',
+        roomId,
+        date,
+        startTime,
+        endTime
+      };
+
+      renderAll();
+      return { ok: true, booking: newBooking };
+    }
+
+    function cancelBooking(bookingId) {
+      const booking = state.bookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      booking.status = 'cancelled';
+      state.alert = {
+        type: 'info',
+        key: 'cancelled',
+        roomId: booking.roomId,
+        date: booking.date,
+        startTime: booking.startTime,
+        endTime: booking.endTime
+      };
+      renderAll();
+    }
+
+    function approveBooking(bookingId) {
+      if (state.role !== 'admin') return;
+      const booking = state.bookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      booking.status = 'approved';
+      state.alert = {
+        type: 'success',
+        key: 'approved',
+        roomId: booking.roomId
+      };
+      renderAll();
+    }
+
+    function rejectBooking(bookingId) {
+      if (state.role !== 'admin') return;
+      const booking = state.bookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      booking.status = 'rejected';
+      state.alert = {
+        type: 'info',
+        key: 'rejected',
+        roomId: booking.roomId
+      };
+      renderAll();
+    }
+
+    // =========================================================================
+    // 8. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      const t = i18n[state.lang];
+      document.title = t.pageTitle;
+
+      // Header & Controls
+      document.getElementById('app-subtitle').textContent = t.appSubtitle;
+      document.getElementById('role-student-label').textContent = t.roleStudent;
+      document.getElementById('role-admin-label').textContent = t.roleAdmin;
+      document.getElementById('reset-demo-label').textContent = t.resetDemo;
+
+      updateSwitcherButtons();
+      renderRoleBanner();
+      renderKPIs();
+      renderSlotIndicator();
+      updateFilterButtons();
+      updateBookingTabButtons();
+      updateRoomSelectOptions();
+      renderRooms();
+      renderBookings();
+      renderFormLabels();
+      renderLiveSlotPreview();
+      updateSubmitButtonState();
+      renderAlert();
+      renderFooter();
+      renderQAButtonAndModal();
+    }
+
+    function updateSwitcherButtons() {
+      const isStudent = state.role === 'student';
+      const studentBtn = document.getElementById('role-student-btn');
+      const adminBtn = document.getElementById('role-admin-btn');
+
+      studentBtn.setAttribute('aria-pressed', String(isStudent));
+      adminBtn.setAttribute('aria-pressed', String(!isStudent));
+
+      studentBtn.className = isStudent
+        ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer bg-blue-600 text-white shadow-sm'
+        : 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white';
+
+      adminBtn.className = !isStudent
+        ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer bg-amber-500 text-slate-950 shadow-sm'
+        : 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white';
+
+      const idBtn = document.getElementById('lang-id-btn');
+      const enBtn = document.getElementById('lang-en-btn');
+      const isId = state.lang === 'id';
+
+      idBtn.setAttribute('aria-pressed', String(isId));
+      enBtn.setAttribute('aria-pressed', String(!isId));
+
+      idBtn.className = isId
+        ? 'px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+        : 'px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer text-slate-300 hover:text-white';
+
+      enBtn.className = !isId
+        ? 'px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+        : 'px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all cursor-pointer text-slate-300 hover:text-white';
+    }
+
+    function renderRoleBanner() {
+      const t = i18n[state.lang];
+      const banner = document.getElementById('role-banner');
+      const dot = document.getElementById('role-banner-dot');
+      const text = document.getElementById('role-banner-text');
+      const pill = document.getElementById('privacy-status-pill');
+
+      if (state.role === 'student') {
+        banner.className = 'border-b bg-blue-50 border-blue-200 text-blue-950 transition-colors';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0';
+        text.textContent = t.roleBannerStudent;
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300';
+        pill.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg><span>${escapeHTML(t.privacyPillMasked)}</span>`;
+      } else {
+        banner.className = 'border-b bg-amber-50 border-amber-200 text-amber-950 transition-colors';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
+        text.textContent = t.roleBannerAdmin;
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-slate-900 text-amber-300 border border-slate-700';
+        pill.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg><span>${escapeHTML(t.privacyPillAdmin)}</span>`;
+      }
+    }
+
+    function renderKPIs() {
+      const t = i18n[state.lang];
+      const slot = getCheckedSlot();
+      let availableCount = 0;
+      ROOMS_DATA.forEach((room) => {
+        if (!findConflict(room.id, slot.date, slot.startTime, slot.endTime)) {
+          availableCount++;
+        }
+      });
+
+      const activeCount = state.bookings.filter((b) => isSlotBlockingStatus(b.status)).length;
+      const pendingCount = state.bookings.filter((b) => b.status === 'pending').length;
+
+      document.getElementById('kpi-total-rooms-label').textContent = t.kpiTotalRooms;
+      document.getElementById('kpi-total-rooms-val').textContent = ROOMS_DATA.length;
+      document.getElementById('kpi-available-label').textContent = t.kpiAvailable;
+      document.getElementById('kpi-available-val').textContent = availableCount;
+      document.getElementById('kpi-active-bookings-label').textContent = t.kpiActiveBookings;
+      document.getElementById('kpi-active-bookings-val').textContent = activeCount;
+      document.getElementById('kpi-pending-label').textContent = t.kpiPending;
+      document.getElementById('kpi-pending-val').textContent = pendingCount;
+    }
+
+    function renderSlotIndicator() {
+      const t = i18n[state.lang];
+      const slot = getCheckedSlot();
+      document.getElementById('slot-check-indicator').textContent = `${t.slotIndicatorPrefix} ${slot.date} (${slot.startTime}–${slot.endTime})`;
+    }
+
+    function updateFilterButtons() {
+      const t = i18n[state.lang];
+      const map = {
+        all: { el: document.getElementById('filter-all-btn'), label: t.filterAll },
+        available: { el: document.getElementById('filter-available-btn'), label: t.filterAvailable },
+        booked: { el: document.getElementById('filter-booked-btn'), label: t.filterBooked }
+      };
+      Object.entries(map).forEach(([key, cfg]) => {
+        cfg.el.textContent = cfg.label;
+        const active = state.roomFilter === key;
+        cfg.el.className = active
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-slate-900 text-white shadow-sm'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    function updateBookingTabButtons() {
+      const t = i18n[state.lang];
+      const activeBtn = document.getElementById('tab-active-btn');
+      const allBtn = document.getElementById('tab-all-btn');
+      activeBtn.textContent = t.tabActive;
+      allBtn.textContent = t.tabAll;
+
+      activeBtn.className = state.bookingTab === 'active'
+        ? 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-slate-900 text-white shadow-sm'
+        : 'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer text-slate-700 hover:text-slate-900';
+
+      allBtn.className = state.bookingTab === 'all'
+        ? 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-slate-900 text-white shadow-sm'
+        : 'px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer text-slate-700 hover:text-slate-900';
+    }
+
+    function updateRoomSelectOptions() {
+      const t = i18n[state.lang];
+      const select = document.getElementById('input-room');
+      const currentVal = select.value || ROOMS_DATA[0].id;
+      const slot = getCheckedSlot();
+
+      select.innerHTML = ROOMS_DATA.map((room) => {
+        const conflict = findConflict(room.id, slot.date, slot.startTime, slot.endTime);
+        const statusTag = conflict ? t.statusBooked : t.statusAvailable;
+        return `<option value="${room.id}">${escapeHTML(room.name[state.lang])} (${room.capacity} ${escapeHTML(t.capacityUnit)}) — ${escapeHTML(statusTag)}</option>`;
+      }).join('');
+
+      select.value = currentVal;
+    }
+
+    function renderRooms() {
+      const t = i18n[state.lang];
+      document.getElementById('catalog-heading').textContent = t.catalogHeading;
+      document.getElementById('catalog-subheading').textContent = t.catalogSubheading;
+      document.getElementById('room-search-input').placeholder = t.searchPlaceholder;
+      document.getElementById('room-search-input').setAttribute('aria-label', t.searchPlaceholder);
+
+      const query = document.getElementById('room-search-input').value.trim().toLowerCase();
+      const slot = getCheckedSlot();
+      const selectedRoomId = document.getElementById('input-room').value;
+      const grid = document.getElementById('rooms-grid');
+
+      const filteredRooms = ROOMS_DATA.filter((room) => {
+        const conflict = findConflict(room.id, slot.date, slot.startTime, slot.endTime);
+        const isBooked = Boolean(conflict);
+
+        if (state.roomFilter === 'available' && isBooked) return false;
+        if (state.roomFilter === 'booked' && !isBooked) return false;
+
+        if (!query) return true;
+        const searchable = [
+          room.name[state.lang],
+          room.building[state.lang],
+          ...room.facilities[state.lang]
+        ].join(' ').toLowerCase();
+        return searchable.includes(query);
+      });
+
+      if (filteredRooms.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-500">${escapeHTML(t.noRoomsMatch)}</div>`;
+        return;
+      }
+
+      grid.innerHTML = filteredRooms.map((room) => {
+        const conflict = findConflict(room.id, slot.date, slot.startTime, slot.endTime);
+        const isBooked = Boolean(conflict);
+        const isSelected = room.id === selectedRoomId;
+
+        const dayBookings = state.bookings
+          .filter((b) => b.roomId === room.id && b.date === slot.date && isSlotBlockingStatus(b.status))
+          .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+        const badgeClass = isBooked
+          ? 'bg-rose-100 text-rose-800 border-rose-300'
+          : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        const dotClass = isBooked ? 'bg-rose-600' : 'bg-emerald-600';
+        const badgeLabel = isBooked ? t.statusBooked : t.statusAvailable;
+
+        const cardBorder = isSelected
+          ? 'border-blue-600 ring-2 ring-blue-600/20'
+          : isBooked ? 'border-rose-200 hover:border-rose-300' : 'border-slate-200 hover:border-emerald-400';
+
+        const facilitiesHTML = room.facilities[state.lang]
+          .map((f) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${escapeHTML(f)}</span>`)
+          .join('');
+
+        const slotsHTML = dayBookings.length > 0
+          ? dayBookings.map((b) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-50 text-rose-800 border border-rose-200">${escapeHTML(b.startTime)}–${escapeHTML(b.endTime)}</span>`).join(' ')
+          : `<span class="text-[11px] text-emerald-700 font-medium">${escapeHTML(t.noBookedSlots)}</span>`;
+
+        const btnClass = isSelected
+          ? 'w-full py-2 px-3 rounded-lg text-xs font-bold bg-blue-700 text-white cursor-pointer transition-colors'
+          : 'w-full py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 hover:bg-blue-900 text-white cursor-pointer transition-colors';
+
+        return `
+          <article class="rounded-xl border ${cardBorder} bg-white p-4 flex flex-col justify-between gap-3.5 transition-all shadow-sm">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHTML(room.name[state.lang])}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(room.building[state.lang])}</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+                  ${escapeHTML(badgeLabel)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>${room.capacity} ${escapeHTML(t.capacityUnit)}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">${facilitiesHTML}</div>
+
+              <div class="pt-2 border-t border-slate-100">
+                <p class="text-[11px] font-semibold text-slate-500 mb-1">${escapeHTML(t.bookedSlotsLabel)}</p>
+                <div class="flex flex-wrap gap-1">${slotsHTML}</div>
+              </div>
+            </div>
+
+            <button type="button" onclick="selectRoomForBooking('${room.id}')" class="${btnClass}">
+              ${escapeHTML(isSelected ? t.selectedRoomBtn : t.selectRoomBtn)}
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderBookings() {
+      const t = i18n[state.lang];
+      document.getElementById('bookings-heading').textContent = t.bookingsHeading;
+      document.getElementById('bookings-subheading').textContent = t.bookingsSubheading;
+      document.getElementById('th-room').textContent = t.thRoom;
+      document.getElementById('th-borrower').textContent = t.thBorrower;
+      document.getElementById('th-purpose').textContent = t.thPurpose;
+      document.getElementById('th-status').textContent = t.thStatus;
+      document.getElementById('th-action').textContent = t.thAction;
+
+      const noticeEl = document.getElementById('table-privacy-notice');
+      if (state.role === 'student') {
+        noticeEl.className = 'px-5 py-2.5 border-b border-emerald-200 bg-emerald-50/80 text-emerald-900 text-xs flex items-center gap-2 font-medium';
+        noticeEl.innerHTML = `<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg><span>${escapeHTML(t.tablePrivacyStudent)}</span>`;
+      } else {
+        noticeEl.className = 'px-5 py-2.5 border-b border-amber-200 bg-amber-50/80 text-amber-950 text-xs flex items-center gap-2 font-medium';
+        noticeEl.innerHTML = `<svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><span>${escapeHTML(t.tablePrivacyAdmin)}</span>`;
+      }
+
+      const list = state.bookingTab === 'active'
+        ? state.bookings.filter((b) => isSlotBlockingStatus(b.status))
+        : state.bookings;
+
+      const tbody = document.getElementById('bookings-tbody');
+      const emptyEl = document.getElementById('bookings-empty');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        emptyEl.textContent = t.noBookings;
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      const isMasked = state.role === 'student';
+
+      tbody.innerHTML = list.map((b) => {
+        const displayNim = isMasked ? maskStudentId(b.nim) : b.nim;
+        const displayEmail = isMasked ? maskEmail(b.email) : b.email;
+
+        let statusBadge = '';
+        if (b.status === 'approved') {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">${escapeHTML(t.statusApproved)}</span>`;
+        } else if (b.status === 'pending') {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">${escapeHTML(t.statusPending)}</span>`;
+        } else if (b.status === 'rejected') {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300">${escapeHTML(t.statusRejected)}</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-300">${escapeHTML(t.statusCancelled)}</span>`;
+        }
+
+        let actionsHTML = '';
+        if (state.role === 'admin' && b.status === 'pending') {
+          actionsHTML = `
+            <div class="inline-flex items-center gap-1.5 justify-end">
+              <button type="button" onclick="approveBooking('${b.id}')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer">${escapeHTML(t.btnApprove)}</button>
+              <button type="button" onclick="rejectBooking('${b.id}')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer">${escapeHTML(t.btnReject)}</button>
+            </div>
+          `;
+        } else if (isSlotBlockingStatus(b.status)) {
+          actionsHTML = `
+            <button type="button" onclick="cancelBooking('${b.id}')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 transition-colors cursor-pointer">${escapeHTML(t.btnCancel)}</button>
+          `;
+        } else {
+          actionsHTML = `<span class="text-xs text-slate-400">—</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors align-top">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(getRoomName(b.roomId))}</div>
+              <div class="text-xs text-slate-600 font-mono mt-0.5">${escapeHTML(b.date)} • ${escapeHTML(b.startTime)}–${escapeHTML(b.endTime)}</div>
+              <div class="text-[11px] text-slate-400 font-mono mt-0.5">${escapeHTML(b.id)}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHTML(b.borrowerName)}</div>
+              <div class="text-xs font-mono text-slate-700 mt-0.5" data-masked="${isMasked}">${escapeHTML(displayNim)}</div>
+              <div class="text-xs text-slate-500 break-all" data-masked="${isMasked}">${escapeHTML(displayEmail)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-700 max-w-[180px]">${escapeHTML(getPurposeText(b))}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">${actionsHTML}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderFormLabels() {
+      const t = i18n[state.lang];
+      document.getElementById('form-heading').textContent = t.formHeading;
+      document.getElementById('form-subheading').textContent = t.formSubheading;
+      document.getElementById('label-name').textContent = t.labelName;
+      document.getElementById('input-name').placeholder = t.placeholderName;
+      document.getElementById('label-nim').textContent = t.labelNim;
+      document.getElementById('input-nim').placeholder = t.placeholderNim;
+      document.getElementById('label-email').textContent = t.labelEmail;
+      document.getElementById('input-email').placeholder = t.placeholderEmail;
+      document.getElementById('label-room').textContent = t.labelRoom;
+      document.getElementById('label-date').textContent = t.labelDate;
+      document.getElementById('label-start').textContent = t.labelStart;
+      document.getElementById('label-end').textContent = t.labelEnd;
+      document.getElementById('label-purpose').textContent = t.labelPurpose;
+      document.getElementById('input-purpose').placeholder = t.placeholderPurpose;
+      document.getElementById('privacy-notice-title').textContent = t.privacyNoticeTitle;
+      document.getElementById('privacy-notice-desc').textContent = t.privacyNoticeDesc;
+      document.getElementById('consent-checkbox-label').textContent = t.consentLabel;
+      document.getElementById('submit-booking-text').textContent = t.submitBtn;
+    }
+
+    function renderLiveSlotPreview() {
+      const t = i18n[state.lang];
+      const box = document.getElementById('live-slot-preview');
+      const roomId = document.getElementById('input-room').value;
+      const date = document.getElementById('input-date').value;
+      const startTime = document.getElementById('input-start').value;
+      const endTime = document.getElementById('input-end').value;
+
+      if (!date || !startTime || !endTime || timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+        box.className = 'rounded-lg px-3 py-2 text-xs font-semibold flex items-center gap-2 border bg-amber-50 border-amber-300 text-amber-900';
+        box.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span><span>${escapeHTML(t.livePreviewInvalidTime)}</span>`;
+        return;
+      }
+
+      const conflict = findConflict(roomId, date, startTime, endTime);
+      if (conflict) {
+        box.className = 'rounded-lg px-3 py-2 text-xs font-semibold flex items-start gap-2 border bg-rose-50 border-rose-300 text-rose-900';
+        box.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600 mt-1 shrink-0"></span><span>${escapeHTML(t.livePreviewConflict)} ${escapeHTML(conflict.startTime)}–${escapeHTML(conflict.endTime)} (${escapeHTML(getPurposeText(conflict))})</span>`;
+      } else {
+        box.className = 'rounded-lg px-3 py-2 text-xs font-semibold flex items-center gap-2 border bg-emerald-50 border-emerald-300 text-emerald-900';
+        box.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span><span>${escapeHTML(t.livePreviewAvailable)}</span>`;
+      }
+    }
+
+    function getAlertStrings() {
+      const a = state.alert;
+      if (!a) return null;
+      const t = i18n[state.lang];
+
+      if (a.type === 'conflict') {
+        return {
+          style: 'bg-rose-50 border-rose-400 text-rose-950',
+          iconColor: 'text-rose-600',
+          title: t.alertConflictTitle,
+          msg: t.alertConflictMsg(getRoomName(a.roomId), a.date, a.startTime, a.endTime, a.conflict)
+        };
+      }
+      if (a.type === 'error') {
+        const map = {
+          consent: [t.alertConsentTitle, t.alertConsentMsg],
+          missing: [t.alertMissingFieldsTitle, t.alertMissingFieldsMsg],
+          invalidEmail: [t.alertInvalidEmailTitle, t.alertInvalidEmailMsg],
+          invalidTime: [t.alertInvalidTimeTitle, t.alertInvalidTimeMsg]
+        };
+        const [title, msg] = map[a.key] || ['', ''];
+        return { style: 'bg-rose-50 border-rose-400 text-rose-950', iconColor: 'text-rose-600', title, msg };
+      }
+      if (a.type === 'success') {
+        if (a.key === 'successStudent') {
+          return {
+            style: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+            iconColor: 'text-emerald-600',
+            title: t.alertSuccessTitle,
+            msg: t.alertSuccessMsgStudent(getRoomName(a.roomId), a.date, a.startTime, a.endTime)
+          };
+        }
+        if (a.key === 'successAdmin') {
+          return {
+            style: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+            iconColor: 'text-emerald-600',
+            title: t.alertSuccessTitle,
+            msg: t.alertSuccessMsgAdmin(getRoomName(a.roomId), a.date, a.startTime, a.endTime)
+          };
+        }
+        if (a.key === 'approved') {
+          return {
+            style: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+            iconColor: 'text-emerald-600',
+            title: t.alertApprovedTitle,
+            msg: t.alertApprovedMsg(getRoomName(a.roomId))
+          };
+        }
+      }
+      if (a.type === 'info') {
+        if (a.key === 'cancelled') {
+          return {
+            style: 'bg-blue-50 border-blue-300 text-blue-950',
+            iconColor: 'text-blue-700',
+            title: t.alertCancelledTitle,
+            msg: t.alertCancelledMsg(getRoomName(a.roomId), a.date, a.startTime, a.endTime)
+          };
+        }
+        if (a.key === 'rejected') {
+          return {
+            style: 'bg-slate-100 border-slate-300 text-slate-900',
+            iconColor: 'text-slate-700',
+            title: t.alertRejectedTitle,
+            msg: t.alertRejectedMsg(getRoomName(a.roomId))
+          };
+        }
+        if (a.key === 'reset') {
+          return {
+            style: 'bg-blue-50 border-blue-300 text-blue-950',
+            iconColor: 'text-blue-700',
+            title: t.alertResetTitle,
+            msg: t.alertResetMsg
+          };
+        }
+      }
+      return null;
+    }
+
+    function renderAlert() {
+      const box = document.getElementById('form-alert');
+      const data = getAlertStrings();
+      if (!data) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const iconPath = state.alert.type === 'success'
+        ? 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
+        : state.alert.type === 'info'
+          ? 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+          : 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z';
+
+      box.className = `rounded-xl p-3.5 border text-sm ${data.style}`;
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <svg class="w-5 h-5 ${data.iconColor} shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="${iconPath}" />
+          </svg>
+          <div class="flex-1">
+            <p class="font-bold text-xs sm:text-sm">${escapeHTML(data.title)}</p>
+            <p class="text-xs mt-1 leading-relaxed">${escapeHTML(data.msg)}</p>
+          </div>
+          <button type="button" onclick="dismissAlert()" class="text-xs font-bold opacity-60 hover:opacity-100 cursor-pointer px-1" aria-label="Dismiss">&times;</button>
+        </div>
+      `;
+    }
+
+    function dismissAlert() {
+      state.alert = null;
+      renderAlert();
+    }
+
+    function renderFooter() {
+      const t = i18n[state.lang];
+      document.getElementById('footer-left').textContent = t.footerLeft;
+      document.getElementById('footer-right').textContent = t.footerRight;
+    }
+
+    // =========================================================================
+    // 9. INTERACTIVE QA TEST CASE PANEL
+    // =========================================================================
+    function openQAModal() {
+      document.getElementById('qa-modal').classList.remove('hidden');
+      renderQAButtonAndModal();
+    }
+
+    function closeQAModal() {
+      document.getElementById('qa-modal').classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeQAModal();
+    });
+
+    function runConflictQATest() {
+      const t = i18n[state.lang];
+      // Find an existing active booking (prefer BK-101) so conflict is guaranteed
+      let target = state.bookings.find((b) => isSlotBlockingStatus(b.status));
+      if (!target) {
+        // Seed a temporary baseline booking if user cancelled everything
+        const seed = {
+          id: `BK-${state.nextBookingNum++}`,
+          roomId: 'lab-kom-1',
+          borrowerName: 'Varzo',
+          nim: '123456789',
+          email: 'varzo@webmail.uad.ac.id',
+          date: TODAY,
+          startTime: '09:00',
+          endTime: '11:00',
+          purpose: 'Praktikum Pemrograman Web Lanjut',
+          status: 'approved'
+        };
+        state.bookings.unshift(seed);
+        target = seed;
+      }
+
+      const countBefore = state.bookings.length;
+
+      // Auto-fill form with overlapping schedule
+      document.getElementById('input-name').value = 'Ahmad Fauzi (QA Test)';
+      document.getElementById('input-nim').value = '2300018111';
+      document.getElementById('input-email').value = 'ahmad.fauzi@webmail.uad.ac.id';
+      document.getElementById('input-room').value = target.roomId;
+      document.getElementById('input-date').value = target.date;
+      document.getElementById('input-start').value = target.startTime;
+      document.getElementById('input-end').value = target.endTime;
+      document.getElementById('input-purpose').value = 'Simulasi Bentrok Jadwal (QA Auto-Test)';
+      document.getElementById('input-consent').checked = true;
+      updateSubmitButtonState();
+      onSlotInputChanged();
+
+      // Trigger actual submission handler
+      const res = handleBookingSubmit(null);
+      const countAfter = state.bookings.length;
+      const alertData = getAlertStrings();
+
+      const passed = !res.ok && res.reason === 'conflict' && countAfter === countBefore && alertData && state.alert.type === 'conflict';
+
+      state.qaResults.tc1 = {
+        status: passed ? 'pass' : 'fail',
+        meta: {
+          roomId: target.roomId,
+          slot: `${target.date} ${target.startTime}–${target.endTime}`,
+          capturedMsg: alertData ? alertData.msg : ''
+        }
+      };
+
+      renderAll();
+    }
+
+    function runPrivacyQATest() {
+      // 1. Check consent gate
+      const consentEl = document.getElementById('input-consent');
+      const prevConsent = consentEl.checked;
+      consentEl.checked = false;
+      updateSubmitButtonState();
+      const btnDisabledWithoutConsent = document.getElementById('submit-booking-btn').disabled === true;
+
+      // 2. Check masking logic against exact requirements
+      const maskedNim = maskStudentId('123456789');
+      const maskedEmail = maskEmail('varzo@webmail.uad.ac.id');
+      const maskingValid = maskedNim === '123456***' && maskedEmail === 'var***@webmail.uad.ac.id';
+
+      // 3. Switch to Student Mode briefly to verify DOM masking
+      const prevRole = state.role;
+      state.role = 'student';
+      renderBookings();
+      const maskedNodes = document.querySelectorAll('#bookings-tbody [data-masked="true"]');
+      const domShowsMasked = state.bookings.some((b) => isSlotBlockingStatus(b.status))
+        ? maskedNodes.length > 0
+        : true;
+
+      // Restore previous consent state if needed (keep student mode or restore)
+      state.role = prevRole;
+      consentEl.checked = prevConsent;
+      updateSubmitButtonState();
+
+      const passed = btnDisabledWithoutConsent && maskingValid && domShowsMasked;
+      state.qaResults.tc2 = {
+        status: passed ? 'pass' : 'fail',
+        meta: { maskedNim, maskedEmail }
+      };
+
+      renderAll();
+    }
+
+    function runBookingCancelQATest() {
+      // Find a free slot for rk-301 or aula-mini on TODAY + 2 days
+      const testDate = addDaysISO(TODAY, 2);
+      const testRoom = 'rk-301';
+      const testStart = '14:00';
+      const testEnd = '16:00';
+
+      document.getElementById('input-name').value = 'QA Verifier';
+      document.getElementById('input-nim').value = '2300018999';
+      document.getElementById('input-email').value = 'qa.verifier@webmail.uad.ac.id';
+      document.getElementById('input-room').value = testRoom;
+      document.getElementById('input-date').value = testDate;
+      document.getElementById('input-start').value = testStart;
+      document.getElementById('input-end').value = testEnd;
+      document.getElementById('input-purpose').value = 'QA Lifecycle Verification';
+      document.getElementById('input-consent').checked = true;
+      updateSubmitButtonState();
+
+      const submitRes = handleBookingSubmit(null);
+      const bookedConflict = submitRes.ok ? findConflict(testRoom, testDate, testStart, testEnd) : null;
+
+      let released = false;
+      if (submitRes.ok && submitRes.booking) {
+        cancelBooking(submitRes.booking.id);
+        released = findConflict(testRoom, testDate, testStart, testEnd) === null;
+      }
+
+      const passed = submitRes.ok && Boolean(bookedConflict) && released;
+      state.qaResults.tc3 = {
+        status: passed ? 'pass' : 'fail',
+        meta: {
+          roomId: testRoom,
+          slot: `${testDate} ${testStart}–${testEnd}`
+        }
+      };
+
+      // Restore date to TODAY so main catalog shows today's default demo bookings cleanly
+      document.getElementById('input-date').value = TODAY;
+      document.getElementById('input-start').value = '09:00';
+      document.getElementById('input-end').value = '11:00';
+      renderAll();
+    }
+
+    function runAllQATests() {
+      runPrivacyQATest();
+      runBookingCancelQATest();
+      runConflictQATest(); // Run conflict test last so the red conflict alert stays visible for demo inspection
+    }
+
+    function renderQAButtonAndModal() {
+      const t = i18n[state.lang];
+      const passedCount = Object.values(state.qaResults).filter((r) => r.status === 'pass').length;
+
+      document.getElementById('qa-floating-label').textContent = t.qaButtonLabel;
+      const floatBadge = document.getElementById('qa-floating-badge');
+      floatBadge.textContent = passedCount > 0 ? `${passedCount}/3 PASS` : '0/3';
+      floatBadge.className = passedCount === 3
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-slate-950'
+        : 'px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-800 text-slate-200 border border-slate-600';
+
+      document.getElementById('qa-modal-title').textContent = t.qaModalTitle;
+      document.getElementById('qa-modal-subtitle').textContent = t.qaModalSubtitle;
+      document.getElementById('qa-run-all-label').textContent = t.qaRunAll;
+      document.getElementById('qa-summary-text').textContent = t.qaSummary(passedCount, 3);
+      document.getElementById('qa-modal-tip').textContent = t.qaTip;
+      document.getElementById('qa-close-btn').textContent = t.qaClose;
+
+      const cases = [
+        {
+          id: 'tc1',
+          title: t.tc1Title,
+          desc: t.tc1Desc,
+          btnLabel: t.tc1RunBtn,
+          handler: 'runConflictQATest()',
+          getLogs: (meta) => t.tc1PassLog(getRoomName(meta.roomId), meta.slot, meta.capturedMsg)
+        },
+        {
+          id: 'tc2',
+          title: t.tc2Title,
+          desc: t.tc2Desc,
+          btnLabel: t.tc2RunBtn,
+          handler: 'runPrivacyQATest()',
+          getLogs: (meta) => t.tc2PassLog(meta.maskedNim, meta.maskedEmail)
+        },
+        {
+          id: 'tc3',
+          title: t.tc3Title,
+          desc: t.tc3Desc,
+          btnLabel: t.tc3RunBtn,
+          handler: 'runBookingCancelQATest()',
+          getLogs: (meta) => t.tc3PassLog(getRoomName(meta.roomId), meta.slot)
+        }
+      ];
+
+      document.getElementById('qa-cases-list').innerHTML = cases.map((c) => {
+        const res = state.qaResults[c.id];
+        const statusBadge = res.status === 'pass'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">${escapeHTML(t.qaStatusPass)}</span>`
+          : res.status === 'fail'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-300">${escapeHTML(t.qaStatusFail)}</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-300">${escapeHTML(t.qaStatusIdle)}</span>`;
+
+        const cardBorder = res.status === 'pass'
+          ? 'border-emerald-300 bg-emerald-50/30'
+          : res.status === 'fail' ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-white';
+
+        const logsHTML = res.status !== 'idle' && res.meta
+          ? `<ul class="mt-3 pt-3 border-t border-slate-200 space-y-1 text-xs font-mono text-slate-700 bg-white/80 rounded-lg p-3 border border-slate-200">
+              ${c.getLogs(res.meta).map((line) => `<li>${escapeHTML(line)}</li>`).join('')}
+            </ul>`
+          : '';
+
+        return `
+          <div class="rounded-xl border p-4 ${cardBorder} transition-all">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex-1 min-w-[220px]">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-slate-900">${escapeHTML(c.title)}</h4>
+                  ${statusBadge}
+                </div>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHTML(c.desc)}</p>
+              </div>
+              <button type="button" onclick="${c.handler}"
+                class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-blue-900 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer shrink-0">
+                ${escapeHTML(c.btnLabel)}
+              </button>
+            </div>
+            ${logsHTML}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    (function init() {
+      document.getElementById('input-date').value = TODAY;
+      document.getElementById('input-start').value = '09:00';
+      document.getElementById('input-end').value = '11:00';
+      updateRoomSelectOptions();
+      document.getElementById('input-room').value = 'lab-kom-1';
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
